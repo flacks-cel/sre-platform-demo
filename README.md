@@ -23,6 +23,7 @@ A reproducible, production-inspired Platform Engineering lab on Kubernetes — a
 - [The platform](#the-platform)
 - [Quick start](#quick-start)
 - [Screenshots](#screenshots)
+- [Load test results](#load-test-results)
 - [Operations documentation](#operations-documentation)
 - [Repository structure](#repository-structure)
 - [Roadmap](#roadmap)
@@ -154,6 +155,31 @@ Component versions are pinned and documented in [docs/lab-versions.md](docs/lab-
 <p align="center"><img src="docs/images/demo-menu.png" alt="Interactive demo menu" width="100%"></p>
 
 </details>
+
+---
+
+## Load test results
+
+A k6 run against the lab, ramping from 2 to 25 virtual users over ~6 minutes. Each request asks the API for **1 second** of CPU work.
+
+<p align="center"><img src="docs/images/load-test-hpa.png" alt="HPA scaling from 1 to 5 replicas during a k6 load test" width="100%"></p>
+
+| Metric | Result |
+|---|---|
+| Requests | 2,836 (0 interrupted iterations) |
+| HTTP failures | **0.00%** |
+| Latency p95 / p99 | 2.74 s / 4.36 s |
+| Replicas | 1 → **5** (HPA max) → 1 after the 5-minute stabilization window |
+| Pod restarts during the test | 0 |
+
+All k6 thresholds passed (`http_req_failed < 5%`, `p95 < 5s`, `p99 < 8s`). Kind on a local machine, run on 2026-12-14 — a behavior demonstration, not a production benchmark.
+
+**What the dashboard shows**
+
+- **Two plateaus, two different causes.** At 11:01 the HPA scaled to 5 replicas with **no users at all**: a pod restart produced a CPU startup spike above the 70% target. At 11:11 it scaled to 5 again, this time under real k6 load. CPU utilization alone cannot tell these two apart.
+- **Throttling hides demand.** Under load, every pod sat at ~0.5 cores — exactly its CPU limit — and the HPA was already at its maximum. Requests that need 1 s of CPU took a median of 1.27 s, 2.74 s at p95 and up to 10.4 s, waiting for CPU. The CPU graph shows the ceiling, not the demand.
+
+Both effects are the reason the [change risk analyzer](#highlight-evidence-based-change-risk-analysis) refuses to call a CPU limit reduction safe when the evidence is censored by throttling.
 
 ---
 
