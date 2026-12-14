@@ -113,7 +113,7 @@ The lab that the analyzer is developed and validated against: a local Kubernetes
 | Loki + Promtail | Centralized logs |
 | Metrics Server + HPA | Horizontal Pod Autoscaling |
 | k6 | Load, smoke and stress testing |
-| GitHub Actions | CI: Ruff + Pytest, then image build and push to GHCR tagged by commit SHA; `main` is protected |
+| GitHub Actions | CI: Ruff + Pytest, image build, Trivy scan (blocks on fixable HIGH/CRITICAL), then push to GHCR tagged by commit SHA; `main` is protected |
 
 ---
 
