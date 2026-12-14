@@ -14,6 +14,11 @@ RUN pip install --upgrade pip \
 # ── Stage 2: runtime ─────────────────────────────────────────────
 FROM python:3.12-slim AS runtime
 
+# Apply Debian security updates published after the base image was built
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # Non-root user
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
